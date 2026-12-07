@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>75 Control – Challenge Tracker</title>
+  <!-- Tailwind CSS für modernes, responsives Styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            slatebg: '#0b1120',
+            cardbg: '#151e32',
+            cardhover: '#1c2740',
+            emeraldaccent: '#10b981',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Sanfte Animationen für Checkboxes und Fortschrittsbalken */
+    .task-card {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .task-card:active {
+      transform: scale(0.985);
+    }
+    /* Versteckt Standard-Number-Input-Pfeile für cleanes Design */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slatebg text-slate-100 min-h-screen flex justify-center items-start p-4 sm:p-6 md:p-8 antialiased selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- Hauptcontainer der App -->
+  <main class="w-full max-w-md flex flex-col gap-5">
+
+    <!-- Header Bereich -->
+    <header class="text-center pt-2 pb-1">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold tracking-wider uppercase mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Selbstkontrolle & Fokus
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        75 <span class="text-emerald-400">CONTROL</span>
+      </h1>
+      <p class="text-slate-400 text-sm mt-1.5 font-medium">
+        Volle Kontrolle. Klarer Kopf. Dein Geld bleibt bei dir.
+      </p>
+    </header>
+
+    <!-- Statistik-Karten (Aktueller Tag & Gespartes Geld) -->
+    <section class="grid grid-cols-2 gap-3.5" aria-label="Fortschrittsstatistiken">
+      <div class="bg-cardbg border border-slate-800/90 rounded-2xl p-4 sm:p-5 text-center shadow-lg shadow-black/20">
+        <div id="dayDisplay" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">
+          Tag 1
+        </div>
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1">
+          von 75 Tagen
+        </div>
+      </div>
+
+      <div class="bg-cardbg border border-slate-800/90 rounded-2xl p-4 sm:p-5 text-center shadow-lg shadow-black/20">
+        <div id="moneyDisplay" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">
+          0 €
+        </div>
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1">
+          Geld gespart
+        </div>
+      </div>
+    </section>
+
+    <!-- Fortschrittsbalken -->
+    <section class="bg-cardbg border border-slate-800/90 rounded-2xl p-4 shadow-lg shadow-black/20" aria-label="Gesamtfortschritt">
+      <div class="flex justify-between items-center text-xs font-semibold mb-2.5">
+        <span class="text-slate-300 uppercase tracking-wider">Gesamtfortschritt</span>
+        <span id="progressText" class="text-emerald-400 font-bold">0 / 75 Tage (0%)</span>
+      </div>
+      <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-800">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- Medizinische Meilensteine & Körperliche Regeneration -->
+    <section class="bg-cardbg border border-slate-800/90 rounded-2xl p-4 shadow-lg shadow-black/20 flex flex-col gap-3" aria-label="Medizinische Meilensteine">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Körper & Gehirn Reset</h2>
+        </div>
+        <span id="milestoneCounter" class="text-xs font-semibold text-teal-400">0 / 6 erreicht</span>
+      </div>
+
+      <!-- Aktiver / Nächster Meilenstein Highlight -->
+      <div id="nextMilestoneBanner" class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 text-xs text-slate-300 leading-relaxed">
+        <!-- Wird dynamisch befüllt -->
+      </div>
+
+      <!-- Aufklappbare Liste aller medizinischen Fakten -->
+      <button
+        id="toggleMilestonesBtn"
+        type="button"
+        class="w-full py-2 px-3 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 text-xs font-semibold text-slate-300 flex items-center justify-between transition"
+      >
+        <span>Alle medizinischen Meilensteine anzeigen</span>
+        <svg id="milestoneChevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div id="milestonesList" class="hidden flex-col gap-2 pt-1">
+        <!-- Meilensteine werden per JavaScript gerendert -->
+      </div>
+    </section>
+
+    <!-- Tägliche Checkliste (6 Aufgaben) -->
+    <section class="flex flex-col gap-2.5" aria-label="Tägliche Aufgaben">
+      <div class="flex justify-between items-center px-1">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Tägliche Pflichten</h2>
+        <span id="taskCounter" class="text-xs font-semibold text-slate-400">0 von 6 erledigt</span>
+      </div>
+
+      <div id="checklistContainer" class="flex flex-col gap-2.5">
+        <!-- Aufgaben werden per JavaScript gerendert -->
+      </div>
+    </section>
+
+    <!-- Einstellung: Tägliche Ersparnis -->
+    <section class="bg-cardbg border border-slate-800/90 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-lg shadow-black/20">
+      <div>
+        <label for="dailySavingsInput" class="block text-sm font-semibold text-slate-200">
+          Tägliche Ersparnis
+        </label>
+        <span class="text-xs text-slate-400">Alkohol, Vapes & Fast Food</span>
+      </div>
+      <div class="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition">
+        <input
+          type="number"
+          id="dailySavingsInput"
+          min="0"
+          step="1"
+          value="12"
+          class="w-14 bg-transparent text-right font-bold text-white text-base focus:outline-none"
+        />
+        <span class="ml-1.5 font-bold text-emerald-400">€</span>
+      </div>
+    </section>
+
+    <!-- Aktions-Buttons -->
+    <section class="flex flex-col gap-3 pt-1 pb-6">
+      <button
+        id="completeDayBtn"
+        type="button"
+        disabled
+        class="w-full py-4 px-5 rounded-2xl font-bold text-base transition-all duration-200 flex items-center justify-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50"
+      >
+        Alle 6 Aufgaben abhaken
+      </button>
+
+      <button
+        id="openResetModalBtn"
+        type="button"
+        class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-rose-400/90 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 transition-colors"
+      >
+        Regel gebrochen? Zurück auf Tag 1 (Reset)
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Benutzerdefiniertes Modal für Reset-Bestätigung -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-cardbg border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
+      <div class="w-12 h-12 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 mx-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-white text-center">Zurück auf Tag 1 setzen?</h3>
+      <p class="text-sm text-slate-400 text-center mt-2 leading-relaxed">
+        Volle Ehrlichkeit gehört zur Selbstkontrolle. Dein aktueller Tag und deine bisherige Ersparnis werden auf <strong class="text-slate-200">0</strong> zurückgesetzt.
+      </p>
+      <div class="grid grid-cols-2 gap-3 mt-6">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition"
+        >
+          Abbrechen
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition shadow-lg shadow-rose-600/20"
+        >
+          Ja, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Erfolgs-Modal bei Abschluss von Tag 75 -->
+  <div id="victoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-cardbg border border-emerald-500/40 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-4 mx-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-extrabold text-white">75 TAGE GESCHAFFT!</h3>
+      <p id="victoryMessage" class="text-sm text-slate-300 mt-2 leading-relaxed">
+        Du hast volle 75 Tage durchgezogen, deinen Kopf befreit und dein Geld behalten.
+      </p>
+      <button
+        id="closeVictoryBtn"
+        type="button"
+        class="mt-6 w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition"
+      >
+        Weiter so!
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast-Benachrichtigung für kurzes visuelles Feedback -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-slate-800 border border-emerald-500/40 text-emerald-300 text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+    Tag abgeschlossen!
+  </div>
+
+  <script>
+    // Medizinische Fakten & Regenerations-Meilensteine (basierend auf abgeschlossenen Tagen)
+    const MEDICAL_MILESTONES = [
+      {
+        day: 3,
+        title: "Nikotin komplett abgebaut",
+        fact: "Dein Körper ist frei von Nikotin und Kohlenmonoxid. Die Sauerstoffversorgung im Blut normalisiert sich und die körperliche Unruhe lässt nach."
+      },
+      {
+        day: 7,
+        title: "REM-Schlaf & Gedächtnis erholen sich",
+        fact: "Ohne Alkohol stabilisieren sich deine Tief- und REM-Schlafphasen. Gelerntes aus dem Studium wird nachts wieder sauber im Langzeitgedächtnis gespeichert."
+      },
+      {
+        day: 14,
+        title: "Durchblutung & Lungenfunktion steigen",
+        fact: "Die Flimmerhärchen in deinen Atemwegen beginnen sich zu regenerieren. Deine Kondition beim Sport verbessert sich und dein Hautbild wird klarer."
+      },
+      {
+        day: 21,
+        title: "Dopamin-System normalisiert sich",
+        fact: "Dein Gehirn hat die Rezeptoren nach den schnellen Vape- und Alkohol-Reizen neu kalibriert. Der 'Gehirnnebel' verschwindet, Fokus fällt leichter und das Hinauszögern nimmt ab."
+      },
+      {
+        day: 30,
+        title: "Leberwerte & Stoffwechsel im Top-Bereich",
+        fact: "Fetteinlagerungen in der Leber bauen sich deutlich ab. Durch den Verzicht auf Alkohol und Fast Food laufen Fettverbrennung und Energiehaushalt auf Hochtouren."
+      },
+      {
+        day: 75,
+        title: "Tiefe neuronale Neuverdrahtung",
+        fact: "Über 10 Wochen ohne Suchtstoffe: Deine Impulskontrolle (präfrontaler Kortex) ist gestärkt, die Lungenkapazität spürbar höher und neue Gewohnheiten sind fest verankert."
+      }
+    ];
+
+    // Definition der 6 festen Challenge-Aufgaben
+    const TASKS_CONFIG = [
+      {
+        title: "Null Alkohol & Null Nikotin",
+        subtitle: "Keine Vapes daheim, keine Zigaretten, kein Alkohol"
+      },
+      {
+        title: "Kein Fast Food & kein Lieferdienst",
+        subtitle: "Selbst kochen oder gesunde Snacks; Zero-Getränke sind erlaubt"
+      },
+      {
+        title: "45 Min. Workout",
+        subtitle: "Sport, Krafttraining oder zügig draußen bewegen"
+      },
+      {
+        title: "60 Min. Deep Work (Studium)",
+        subtitle: "Handy weg, voller Fokus ohne Hinauszögern"
+      },
+      {
+        title: "2,5 – 3 Liter Wasser",
+        subtitle: "Wasser oder ungesüßter Tee (Zero-Drinks zählen extra)"
+      },
+      {
+        title: "10 Seiten lesen",
+        subtitle: "Sachbuch oder Fachliteratur (kein Bildschirm)"
+      }
+    ];
+
+    const STORAGE_KEY = "75control_v3_state";
+
+    // Initialer Zustand
+    function getDefaultState() {
+      return {
+        currentDay: 1,
+        completedDays: 0,
+        dailySavings: 12,
+        tasks: new Array(TASKS_CONFIG.length).fill(false)
+      };
+    }
+
+    // Zustand sicher aus localStorage laden
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        if (
+          typeof parsed.currentDay !== "number" ||
+          typeof parsed.completedDays !== "number" ||
+          !Array.isArray(parsed.tasks) ||
+          parsed.tasks.length !== TASKS_CONFIG.length
+        ) {
+          return getDefaultState();
+        }
+        return parsed;
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    // Zustand speichern
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Fallback falls Storage blockiert ist
+      }
+    }
+
+    // DOM-Referenzen
+    const dayDisplay = document.getElementById("dayDisplay");
+    const moneyDisplay = document.getElementById("moneyDisplay");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const taskCounter = document.getElementById("taskCounter");
+    const checklistContainer = document.getElementById("checklistContainer");
+    const dailySavingsInput = document.getElementById("dailySavingsInput");
+    const completeDayBtn = document.getElementById("completeDayBtn");
+
+    // Meilenstein-Elemente
+    const milestoneCounter = document.getElementById("milestoneCounter");
+    const nextMilestoneBanner = document.getElementById("nextMilestoneBanner");
+    const toggleMilestonesBtn = document.getElementById("toggleMilestonesBtn");
+    const milestoneChevron = document.getElementById("milestoneChevron");
+    const milestonesList = document.getElementById("milestonesList");
+    let milestonesExpanded = false;
+
+    toggleMilestonesBtn.addEventListener("click", () => {
+      milestonesExpanded = !milestonesExpanded;
+      if (milestonesExpanded) {
+        milestonesList.classList.remove("hidden");
+        milestonesList.classList.add("flex");
+        milestoneChevron.classList.add("rotate-180");
+        toggleMilestonesBtn.querySelector("span").textContent = "Meilensteine ausblenden";
+      } else {
+        milestonesList.classList.add("hidden");
+        milestonesList.classList.remove("flex");
+        milestoneChevron.classList.remove("rotate-180");
+        toggleMilestonesBtn.querySelector("span").textContent = "Alle medizinischen Meilensteine anzeigen";
+      }
+    });
+
+    // Modals & Toast
+    const resetModal = document.getElementById("resetModal");
+    const openResetModalBtn = document.getElementById("openResetModalBtn");
+    const cancelResetBtn = document.getElementById("cancelResetBtn");
+    const confirmResetBtn = document.getElementById("confirmResetBtn");
+
+    const victoryModal = document.getElementById("victoryModal");
+    const victoryMessage = document.getElementById("victoryMessage");
+    const closeVictoryBtn = document.getElementById("closeVictoryBtn");
+    const toast = document.getElementById("toast");
+    let toastTimeout = null;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2400);
+    }
+
+    // Gesamte UI aktualisieren
+    function render() {
+      // Tag & Geld aktualisieren
+      dayDisplay.textContent = `Tag ${state.currentDay}`;
+      const totalSaved = Math.round(state.completedDays * state.dailySavings * 100) / 100;
+      moneyDisplay.textContent = `${totalSaved} €`;
+
+      // Input-Wert synchronisieren
+      if (document.activeElement !== dailySavingsInput) {
+        dailySavingsInput.value = state.dailySavings;
+      }
+
+      // Fortschrittsbalken berechnen (basierend auf abgeschlossenen Tagen von 75)
+      const percent = Math.min(100, Math.round((state.completedDays / 75) * 100));
+      progressText.textContent = `${state.completedDays} / 75 Tage (${percent}%)`;
+      progressBar.style.width = `${percent}%`;
+
+      // Medizinische Meilensteine aktualisieren
+      renderMilestones();
+
+      // Checkliste rendern
+      checklistContainer.innerHTML = "";
+      let checkedCount = 0;
+
+      TASKS_CONFIG.forEach((task, index) => {
+        const isDone = Boolean(state.tasks[index]);
+        if (isDone) checkedCount++;
+
+        const card = document.createElement("div");
+        card.setAttribute("role", "checkbox");
+        card.setAttribute("aria-checked", isDone ? "true" : "false");
+        card.setAttribute("tabindex", "0");
+        card.className = `task-card cursor-pointer select-none rounded-2xl p-4 border flex items-center gap-3.5 ${
+          isDone
+            ? "bg-emerald-500/10 border-emerald-500/50 shadow-sm"
+            : "bg-cardbg hover:bg-cardhover border-slate-800/90"
+        }`;
+
+        card.innerHTML = `
+          <div class="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-colors ${
+            isDone
+              ? "bg-emerald-500 border-emerald-500 text-slate-950"
+              : "border-slate-600 bg-slate-900/60"
+          }">
+            ${
+              isDone
+                ? `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                  </svg>`
+                : ""
+            }
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm sm:text-base font-semibold leading-snug ${
+              isDone ? "line-through text-slate-400" : "text-slate-100"
+            }">
+              ${task.title}
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+              ${task.subtitle}
+            </p>
+          </div>
+        `;
+
+        card.addEventListener("click", () => toggleTask(index));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleTask(index);
+          }
+        });
+
+        checklistContainer.appendChild(card);
+      });
+
+      // Aufgaben-Zähler & Hauptbutton aktualisieren
+      taskCounter.textContent = `${checkedCount} von ${TASKS_CONFIG.length} erledigt`;
+      const allCompleted = checkedCount === TASKS_CONFIG.length;
+
+      completeDayBtn.disabled = !allCompleted;
+      if (allCompleted) {
+        completeDayBtn.className =
+          "w-full py-4 px-5 rounded-2xl font-extrabold text-base transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 cursor-pointer active:scale-[0.99]";
+        completeDayBtn.textContent = `Tag ${state.currentDay} erfolgreich abschließen ✓`;
+      } else {
+        completeDayBtn.className =
+          "w-full py-4 px-5 rounded-2xl font-bold text-base transition-all duration-200 flex items-center justify-center gap-2 bg-slate-800/80 text-slate-500 cursor-not-allowed border border-slate-700/60";
+        completeDayBtn.textContent = `Alle ${TASKS_CONFIG.length} Aufgaben abhaken (${checkedCount}/${TASKS_CONFIG.length})`;
+      }
+    }
+
+    // Medizinische Meilensteine rendern
+    function renderMilestones() {
+      const unlockedCount = MEDICAL_MILESTONES.filter(m => state.completedDays >= m.day).length;
+      milestoneCounter.textContent = `${unlockedCount} / ${MEDICAL_MILESTONES.length} erreicht`;
+
+      const nextMilestone = MEDICAL_MILESTONES.find(m => state.completedDays < m.day);
+      if (nextMilestone) {
+        const daysLeft = nextMilestone.day - state.completedDays;
+        nextMilestoneBanner.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-teal-400">Nächstes Ziel (Tag ${nextMilestone.day}): ${nextMilestone.title}</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-teal-500/10 text-teal-300 border border-teal-500/20 flex-shrink-0">noch ${daysLeft} ${daysLeft === 1 ? "Tag" : "Tage"}</span>
+          </div>
+          <p class="text-slate-400 text-xs">${nextMilestone.fact}</p>
+        `;
+      } else {
+        nextMilestoneBanner.innerHTML = `
+          <div class="font-bold text-emerald-400 mb-0.5">Alle medizinischen Meilensteine freigeschaltet!</div>
+          <p class="text-slate-300 text-xs">Dein Körper, deine Lunge und dein Dopamin-System laufen wieder auf voller Leistung.</p>
+        `;
+      }
+
+      milestonesList.innerHTML = "";
+      MEDICAL_MILESTONES.forEach(m => {
+        const isUnlocked = state.completedDays >= m.day;
+        const item = document.createElement("div");
+        item.className = `rounded-xl p-3 border text-xs transition-all ${
+          isUnlocked
+            ? "bg-teal-500/10 border-teal-500/40 text-slate-100"
+            : "bg-slate-900/50 border-slate-800/80 text-slate-400 opacity-75"
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold ${isUnlocked ? "text-teal-300" : "text-slate-300"}">
+              Tag ${m.day}: ${m.title}
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+              isUnlocked
+                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                : "bg-slate-800 text-slate-400"
+            }">
+              ${isUnlocked ? "✓ Erreicht" : `Ab Tag ${m.day}`}
+            </span>
+          </div>
+          <p class="leading-relaxed ${isUnlocked ? "text-slate-300" : "text-slate-400"}">${m.fact}</p>
+        `;
+        milestonesList.appendChild(item);
+      });
+    }
+
+    // Einzelne Aufgabe umschalten
+    function toggleTask(index) {
+      state.tasks[index] = !state.tasks[index];
+      saveState();
+      render();
+    }
+
+    // Tägliche Ersparnis aktualisieren
+    dailySavingsInput.addEventListener("input", () => {
+      const val = parseFloat(dailySavingsInput.value);
+      state.dailySavings = isNaN(val) || val < 0 ? 0 : val;
+      saveState();
+      const totalSaved = Math.round(state.completedDays * state.dailySavings * 100) / 100;
+      moneyDisplay.textContent = `${totalSaved} €`;
+    });
+
+    // Aktuellen Tag abschließen
+    completeDayBtn.addEventListener("click", () => {
+      if (!state.tasks.every(Boolean)) return;
+
+      const finishedDay = state.currentDay;
+      state.completedDays += 1;
+
+      if (state.currentDay < 75) {
+        state.currentDay += 1;
+        state.tasks = new Array(TASKS_CONFIG.length).fill(false);
+        saveState();
+        render();
+
+        const unlockedToday = MEDICAL_MILESTONES.find(m => m.day === state.completedDays);
+        if (unlockedToday) {
+          showToast(`Meilenstein erreicht: ${unlockedToday.title}!`);
+        } else {
+          showToast(`Tag ${finishedDay} abgeschlossen! Weiter zu Tag ${state.currentDay}.`);
+        }
+      } else {
+        state.tasks = new Array(TASKS_CONFIG.length).fill(false);
+        saveState();
+        render();
+        const totalSaved = Math.round(state.completedDays * state.dailySavings * 100) / 100;
+        victoryMessage.textContent = `Du hast volle 75 Tage durchgezogen, deine Selbstkontrolle bewiesen und insgesamt ${totalSaved} € gespart!`;
+        victoryModal.classList.remove("hidden");
+        victoryModal.classList.add("flex");
+      }
+    });
+
+    // Reset-Modal Steuerung
+    openResetModalBtn.addEventListener("click", () => {
+      resetModal.classList.remove("hidden");
+      resetModal.classList.add("flex");
+    });
+
+    cancelResetBtn.addEventListener("click", () => {
+      resetModal.classList.add("hidden");
+      resetModal.classList.remove("flex");
+    });
+
+    confirmResetBtn.addEventListener("click", () => {
+      const currentRate = state.dailySavings;
+      state = getDefaultState();
+      state.dailySavings = currentRate;
+      saveState();
+      render();
+      resetModal.classList.add("hidden");
+      resetModal.classList.remove("flex");
+      showToast("Reset durchgeführt. Neuer Start bei Tag 1.");
+    });
+
+    // Victory-Modal schließen
+    closeVictoryBtn.addEventListener("click", () => {
+      victoryModal.classList.add("hidden");
+      victoryModal.classList.remove("flex");
+    });
+
+    // Klick außerhalb der Modals schließt diese
+    [resetModal, victoryModal].forEach((modal) => {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }
+      });
+    });
+
+    // Initiales Rendern beim Laden
+    render();
+  </script>
+</body>
+</html>
